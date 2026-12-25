@@ -1,0 +1,50 @@
+[
+  {
+    "id": "7a1f3c2e-1b4d-4e8a-9c31-2f5b8d6a1e01",
+    "title": "Set up Express project",
+    "status": "done",
+    "dueDate": "2026-12-26",
+    "createdAt": "2026-12-25T10:00:00.000Z",
+    "updatedAt": "2026-12-25T10:00:00.000Z"
+  },
+  {
+    "id": "7a1f3c2e-1b4d-4e8a-9c31-2f5b8d6a1e02",
+    "title": "Write task model",
+    "status": "in-progress",
+    "dueDate": "2026-12-27",
+    "createdAt": "2026-12-25T10:00:00.000Z",
+    "updatedAt": "2026-12-25T10:00:00.000Z"
+  },
+  {
+    "id": "7a1f3c2e-1b4d-4e8a-9c31-2f5b8d6a1e03",
+    "title": "Add controllers and routes",
+    "status": "todo",
+    "dueDate": "2026-12-28",
+    "createdAt": "2026-12-25T10:00:00.000Z",
+    "updatedAt": "2026-12-25T10:00:00.000Z"
+  },
+  {
+    "id": "7a1f3c2e-1b4d-4e8a-9c31-2f5b8d6a1e04",
+    "title": "Write middleware",
+    "status": "todo",
+    "dueDate": "2026-12-29",
+    "createdAt": "2026-12-25T10:00:00.000Z",
+    "updatedAt": "2026-12-25T10:00:00.000Z"
+  },
+  {
+    "id": "7a1f3c2e-1b4d-4e8a-9c31-2f5b8d6a1e05",
+    "title": "Prepare for defense",
+    "status": "todo",
+    "dueDate": "2027-01-10",
+    "createdAt": "2026-12-25T10:00:00.000Z",
+    "updatedAt": "2026-12-25T10:00:00.000Z"
+  },
+  {
+    "id": "174132c5-504f-499f-878f-8130c95c36e6",
+    "title": "defence asik",
+    "status": "in-progress",
+    "dueDate": "2026-12-12",
+    "createdAt": "2026-12-25T18:26:29.587Z",
+    "updatedAt": "2026-12-25T18:26:29.587Z"
+  }
+]
