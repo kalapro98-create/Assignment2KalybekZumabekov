@@ -2,15 +2,9 @@ const express = require('express');
 const controller = require('../controllers/tasks.controller');
 const model = require('../models/tasks.model');
 const validate = require('../middleware/validate');
+const { methodNotAllowed } = require('../middleware/notFound');
 const router = express.Router();
 const validateTask = validate(model.validate);
-function methodNotAllowed(allowed) {
-  return (req, res) => {
-    res.status(405).set('Allow', allowed).json({
-      error: { status: 405, message: 'Method not allowed' },
-    });
-  };
-}
 router.route('/')
   .get(controller.getAll)
   .post(validateTask, controller.create)
