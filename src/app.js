@@ -1,5 +1,6 @@
 const express = require('express');
 const tasksRouter = require('./routes/tasks.routes');
+const subtasksRouter = require('./routes/subtasks.routes');
 const requestId = require('./middleware/requestId');
 const logger = require('./middleware/logger');
 const { notFound, methodNotAllowed } = require('./middleware/notFound');
@@ -23,11 +24,16 @@ app.route('/')
           'PUT /api/tasks/:id',
           'PATCH /api/tasks/:id',
           'DELETE /api/tasks/:id',
+          'GET /api/tasks/:id/subtasks',
+          'POST /api/tasks/:id/subtasks',
+          'DELETE /api/tasks/:id/subtasks/:relatedId',
+          'GET /api/tasks/:id/holiday',
         ],
       },
     });
   })
   .all(methodNotAllowed('GET'));
+app.use('/api/tasks/:id/subtasks', subtasksRouter);
 app.use('/api/tasks', tasksRouter);
 app.use(notFound);
 app.use(errorHandler);
