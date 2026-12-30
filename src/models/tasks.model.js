@@ -1,7 +1,5 @@
-const fs = require('fs/promises');
-const path = require('path');
-const crypto = require('crypto');
-const DATA_FILE = path.join(__dirname, '../../data/tasks.json');
+const pool = require('../db');
+const isUuid = require('./isUuid');
 const STATUSES = ['todo', 'in-progress', 'done'];
 const REQUIRED = ['title'];
 const RULES = {
@@ -23,7 +21,7 @@ const RULES = {
   },
 };
 function isDate(value) {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  if (typeof value !== 'string' || value.startsWith('0000') || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const date = new Date(value);
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
 }
@@ -41,62 +39,50 @@ function validate(body, { partial = false } = {}) {
   }
   return errors;
 }
-function pickFields(body) {
-  return Object.fromEntries(
-    Object.keys(RULES)
-      .filter((field) => body[field] !== undefined)
-      .map((field) => [field, body[field]])
-  );
-}
-async function readAll() {
-  try {
-    return JSON.parse(await fs.readFile(DATA_FILE, 'utf8'));
-  } catch (err) {
-    if (err.code !== 'ENOENT') throw err;
-    await writeAll([]);
-    return [];
-  }
-}
-async function writeAll(tasks) {
-  await fs.mkdir(path.dirname(DATA_FILE), { recursive: true });
-  await fs.writeFile(DATA_FILE, JSON.stringify(tasks, null, 2));
+const FIELDS = { title: 'title', description: 'description', status: 'status', dueDate: 'due_date' };
+const COLUMNS = `id, title, description, status,
+  to_char(due_date, 'YYYY-MM-DD') AS "dueDate",
+  created_at AS "createdAt", updated_at AS "updatedAt"`;
+function toTask(row) {
+  return row && Object.fromEntries(Object.entries(row).filter(([, value]) => value !== null));
 }
 async function findAll(status) {
-  const tasks = await readAll();
-  if (status === undefined) return tasks;
-  const wanted = String(status).toLowerCase();
-  return tasks.filter((task) => task.status?.toLowerCase() === wanted);
+  const where = status === undefined ? '' : 'WHERE lower(status) = lower($1)';
+  const params = status === undefined ? [] : [String(status)];
+  const { rows } = await pool.query(
+    `SELECT ${COLUMNS} FROM tasks ${where} ORDER BY created_at, id`, params);
+  return rows.map(toTask);
 }
 async function findById(id) {
-  const tasks = await readAll();
-  return tasks.find((task) => task.id === id);
+  if (!isUuid(id)) return undefined;
+  const { rows } = await pool.query(`SELECT ${COLUMNS} FROM tasks WHERE id = $1`, [id]);
+  return toTask(rows[0]);
 }
 async function create(body) {
-  const tasks = await readAll();
-  const now = new Date().toISOString();
-  const task = { id: crypto.randomUUID(), ...pickFields(body), createdAt: now, updatedAt: now };
-  await writeAll([...tasks, task]);
-  return task;
+  const values = Object.keys(FIELDS).map((field) => body[field] ?? null);
+  const { rows } = await pool.query(
+    `INSERT INTO tasks (title, description, status, due_date)
+     VALUES ($1, $2, $3, $4) RETURNING ${COLUMNS}`, values);
+  return toTask(rows[0]);
 }
-async function save(id, buildTask) {
-  const tasks = await readAll();
-  const index = tasks.findIndex((task) => task.id === id);
-  if (index === -1) return undefined;
-  tasks[index] = { ...buildTask(tasks[index]), updatedAt: new Date().toISOString() };
-  await writeAll(tasks);
-  return tasks[index];
+async function save(id, fields, body) {
+  if (!isUuid(id)) return undefined;
+  const sets = fields.map((field, i) => `${FIELDS[field]} = $${i + 2}`);
+  const values = fields.map((field) => body[field] ?? null);
+  const { rows } = await pool.query(
+    `UPDATE tasks SET ${[...sets, 'updated_at = now()'].join(', ')}
+     WHERE id = $1 RETURNING ${COLUMNS}`, [id, ...values]);
+  return toTask(rows[0]);
 }
 function replace(id, body) {
-  return save(id, (old) => ({ id: old.id, ...pickFields(body), createdAt: old.createdAt }));
+  return save(id, Object.keys(FIELDS), body);
 }
 function update(id, body) {
-  return save(id, (old) => ({ ...old, ...pickFields(body) }));
+  return save(id, Object.keys(FIELDS).filter((field) => body[field] !== undefined), body);
 }
 async function remove(id) {
-  const tasks = await readAll();
-  const rest = tasks.filter((task) => task.id !== id);
-  if (rest.length === tasks.length) return false;
-  await writeAll(rest);
-  return true;
+  if (!isUuid(id)) return false;
+  const { rowCount } = await pool.query('DELETE FROM tasks WHERE id = $1', [id]);
+  return rowCount > 0;
 }
 module.exports = { validate, findAll, findById, create, replace, update, remove };
