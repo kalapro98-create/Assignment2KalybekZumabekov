@@ -20,7 +20,8 @@
   },
   "homepage": "https://github.com/kalapro98-create/Assignment2KalybekZumabekov#readme",
   "dependencies": {
-    "express": "^5.3.0"
+    "express": "^5.3.0",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "nodemon": "^3.1.14"
